@@ -10,7 +10,7 @@ kept local and never committed.
 | 01 | Domain: geometry (Position, Direction)  | ☑      |
 | 02 | Domain: map (grid, walkability, dirt)   | ☑      |
 | 03 | TXT map parser                          | ☑      |
-| 04 | JSON map parser                         | ☐      |
+| 04 | JSON map parser                         | ☑      |
 | 05 | `PUT /map` endpoint                     | ☐      |
 | 06 | Domain: robot cleaning policies         | ☐      |
 | 07 | Domain: cleaning session runner         | ☐      |
