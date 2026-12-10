@@ -66,6 +66,7 @@ app/
     formats.py             #   pick a parser by file extension
     txt_parser.py
     json_parser.py
+    _map_builder.py        #   shared: Map invariant violations -> MapParseError
   services/                # application layer: state for the lifetime of the process
     cleaning_service.py    #   current map, runs and records sessions (clock injected)
     reports.py             #   SessionReport: id, timestamps, state, duration
@@ -97,7 +98,7 @@ domain never imports anything from the outer layers.
   `api/errors.py` maps `UnsupportedMapFormatError` → 415, `MapParseError` and `InvalidStartError` →
   422, and `NoMapLoadedError` → 409. Malformed bodies get FastAPI's standard 422.
 - **Deterministic time.** `CleaningService` takes a clock and an id factory, so tests can assert
-  exact timestamps. Timestamps are cut to milliseconds when they are captured, and `duration_ms` is
+  exact timestamps. API tests swap the service in through `app.dependency_overrides`. Timestamps are cut to milliseconds when they are captured, and `duration_ms` is
   computed from those two values. Both the JSON report and the CSV use the same
   `format_timestamp()`, so `started_at` is identical in both.
 - **Strict input types.** Coordinates, `steps`, `rows` and `cols` reject floats, numeric strings and
@@ -112,6 +113,11 @@ domain never imports anything from the outer layers.
 - A TXT file may mix `\n` and `\r\n` line endings. A lone `\r` is rejected.
 - Unknown extra fields in JSON maps and request bodies are ignored. In JSON maps, `"dirty": null` is
   treated as if `dirty` were omitted.
+- Order of checks on `POST /clean`: a malformed body gets 422 first (FastAPI validates the body
+  before the handler runs). With a valid body and no map loaded, the response is 409. Only then is
+  the start position checked against the map (422).
+- A multipart part without a filename is not a file upload. FastAPI rejects it with 422 before the
+  extension check (415) applies.
 - Error bodies outside the session report use `{"detail": "<message>"}`, matching FastAPI's own
   format.
 - Timestamps always carry three decimal places, e.g. `2026-07-11T09:30:00.000Z`.
