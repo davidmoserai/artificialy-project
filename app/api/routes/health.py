@@ -1,15 +1,10 @@
-from typing import Literal
-
 from fastapi import APIRouter
-from pydantic import BaseModel
+
+from app.api.schemas import HealthStatus
 
 router = APIRouter(tags=["health"])
 
 
-class HealthStatus(BaseModel):
-    status: Literal["ok"] = "ok"
-
-
 @router.get("/health", summary="Liveness check")
-def get_health() -> HealthStatus:
+async def get_health() -> HealthStatus:
     return HealthStatus()

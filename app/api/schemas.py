@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from app.api.formatting import Timestamp
 from app.domain.geometry import Direction, Position
@@ -10,6 +10,10 @@ from app.domain.map import Map
 from app.domain.robots import RobotModel
 from app.domain.session import Action, Collision
 from app.services.reports import SessionReport, SessionState
+
+
+class HealthStatus(BaseModel):
+    status: Literal["ok"] = "ok"
 
 
 class ErrorResponse(BaseModel):
@@ -55,8 +59,8 @@ class CleanRequest(BaseModel):
     robot_model: RobotModel
     actions: list[ActionRequest]
 
-    model_config = {
-        "json_schema_extra": {
+    model_config = ConfigDict(
+        json_schema_extra={
             "examples": [
                 {
                     "start": {"x": 0, "y": 0},
@@ -68,7 +72,7 @@ class CleanRequest(BaseModel):
                 }
             ]
         }
-    }
+    )
 
 
 class CollisionError(BaseModel):

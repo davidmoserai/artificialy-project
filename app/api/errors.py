@@ -1,5 +1,7 @@
 """Translate application and domain errors into HTTP responses."""
 
+from collections.abc import Awaitable, Callable
+
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
@@ -20,7 +22,7 @@ def register_error_handlers(app: FastAPI) -> None:
         app.add_exception_handler(error_type, _responder(status_code))
 
 
-def _responder(status_code: int):
+def _responder(status_code: int) -> Callable[[Request, Exception], Awaitable[JSONResponse]]:
     async def respond(_: Request, error: Exception) -> JSONResponse:
         return JSONResponse(status_code=status_code, content={"detail": str(error)})
 

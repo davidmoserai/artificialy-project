@@ -25,12 +25,12 @@ router = APIRouter(tags=["cleaning"])
     },
 )
 async def post_clean(
-    request: CleanRequest, response: Response, service: CleaningServiceDep
+    body: CleanRequest, response: Response, service: CleaningServiceDep
 ) -> SessionReportResponse:
     report = service.run_session(
-        start=request.start.to_position(),
-        robot_model=request.robot_model,
-        actions=[action.to_action() for action in request.actions],
+        start=body.start.to_position(),
+        robot_model=body.robot_model,
+        actions=[action.to_action() for action in body.actions],
     )
     if report.state is SessionState.ERROR:
         response.status_code = status.HTTP_409_CONFLICT
