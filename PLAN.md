@@ -11,7 +11,7 @@ kept local and never committed.
 | 02 | Domain: map (grid, walkability, dirt)   | ☑      |
 | 03 | TXT map parser                          | ☑      |
 | 04 | JSON map parser                         | ☑      |
-| 05 | `PUT /map` endpoint                     | ☐      |
+| 05 | `PUT /map` endpoint                     | ☑      |
 | 06 | Domain: robot cleaning policies         | ☐      |
 | 07 | Domain: cleaning session runner         | ☐      |
 | 08 | Application: cleaning service + history | ☐      |

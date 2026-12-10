@@ -1,6 +1,9 @@
 from fastapi import FastAPI
 
-from app.api.routes import health
+from app.api.errors import register_error_handlers
+from app.api.routes.health import router as health_router
+from app.api.routes.map import router as map_router
+from app.services.cleaning_service import CleaningService
 
 
 def create_app() -> FastAPI:
@@ -10,7 +13,12 @@ def create_app() -> FastAPI:
         description="Remotely control a household cleaning robot.",
         version="0.1.0",
     )
-    app.include_router(health.router)
+    # One service instance holds all in-memory state for the lifetime of the process.
+    app.state.cleaning_service = CleaningService()
+
+    register_error_handlers(app)
+    app.include_router(health_router)
+    app.include_router(map_router)
     return app
 
 

@@ -1,13 +1,26 @@
 from collections.abc import Iterator
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from app.services.cleaning_service import CleaningService
 
 
 @pytest.fixture
-def client() -> Iterator[TestClient]:
-    """A client bound to a fresh application instance, so tests never share state."""
-    with TestClient(create_app()) as test_client:
+def app() -> FastAPI:
+    """A fresh application per test, so tests never share in-memory state."""
+    return create_app()
+
+
+@pytest.fixture
+def client(app: FastAPI) -> Iterator[TestClient]:
+    with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def service(app: FastAPI) -> CleaningService:
+    """The service instance behind `client`, for asserting on state the API does not expose."""
+    return app.state.cleaning_service
