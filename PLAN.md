@@ -7,7 +7,7 @@ kept local and never committed.
 | #  | Slice                                   | Status |
 |----|-----------------------------------------|--------|
 | 00 | Project scaffolding, `/health`, Docker  | ☑      |
-| 01 | Domain: geometry (Position, Direction)  | ☐      |
+| 01 | Domain: geometry (Position, Direction)  | ☑      |
 | 02 | Domain: map (grid, walkability, dirt)   | ☐      |
 | 03 | TXT map parser                          | ☐      |
 | 04 | JSON map parser                         | ☐      |
