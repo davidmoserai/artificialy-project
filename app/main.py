@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from app.api.errors import register_error_handlers
 from app.api.routes.clean import router as clean_router
 from app.api.routes.health import router as health_router
+from app.api.routes.history import router as history_router
 from app.api.routes.map import router as map_router
 from app.services.cleaning_service import CleaningService
 
@@ -21,6 +22,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(map_router)
     app.include_router(clean_router)
+    app.include_router(history_router)
     return app
 
 
