@@ -14,7 +14,7 @@ kept local and never committed.
 | 05 | `PUT /map` endpoint                     | ☑      |
 | 06 | Domain: robot cleaning policies         | ☑      |
 | 07 | Domain: cleaning session runner         | ☑      |
-| 08 | Application: cleaning service + history | ☐      |
+| 08 | Application: cleaning service + history | ☑      |
 | 09 | `POST /clean` endpoint                  | ☐      |
 | 10 | `GET /history` CSV endpoint             | ☐      |
 | 11 | README, Docker check, spec walkthrough  | ☐      |
@@ -36,6 +36,8 @@ app/
   services/
     cleaning_service.py   # current map + history, clock injected
     history.py            # in-memory, insertion ordered
+    reports.py            # SessionReport (id, timestamps, state, duration)
+    errors.py             # NoMapLoadedError
   api/
     schemas.py            # request/response models
     formatting.py         # shared RFC 3339 timestamp format
