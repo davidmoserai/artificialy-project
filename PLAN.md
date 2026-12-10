@@ -8,7 +8,7 @@ kept local and never committed.
 |----|-----------------------------------------|--------|
 | 00 | Project scaffolding, `/health`, Docker  | ☑      |
 | 01 | Domain: geometry (Position, Direction)  | ☑      |
-| 02 | Domain: map (grid, walkability, dirt)   | ☐      |
+| 02 | Domain: map (grid, walkability, dirt)   | ☑      |
 | 03 | TXT map parser                          | ☐      |
 | 04 | JSON map parser                         | ☐      |
 | 05 | `PUT /map` endpoint                     | ☐      |
@@ -26,7 +26,8 @@ app/
   main.py                 # create_app(): wires routers and dependencies
   domain/                 # plain Python, no FastAPI/Pydantic
     geometry.py           # Position, Direction
-    grid.py               # Map
+    map.py                # Map, Tile
+    errors.py             # DomainError hierarchy
     robots.py             # cleaning policies (basic, premium)
     session.py            # session runner -> SessionReport
   map_parsing/            # file bytes -> Map, raises MapParseError
