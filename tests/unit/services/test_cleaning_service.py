@@ -11,20 +11,11 @@ from app.domain.session import Action
 from app.services.cleaning_service import CleaningService
 from app.services.errors import NoMapLoadedError
 from app.services.reports import SessionState
+from tests.fakes import FakeClock
 from tests.unit.domain.builders import build_map
 
 DIRTY = Tile(walkable=True, dirty=True)
 T0 = datetime(2026, 7, 11, 9, 30, 0, tzinfo=UTC)
-
-
-class FakeClock:
-    """Returns the given instants in order, one per call."""
-
-    def __init__(self, *instants: datetime) -> None:
-        self._instants: Iterator[datetime] = iter(instants)
-
-    def __call__(self) -> datetime:
-        return next(self._instants)
 
 
 def sequential_ids() -> Iterator[str]:

@@ -15,7 +15,7 @@ kept local and never committed.
 | 06 | Domain: robot cleaning policies         | ☑      |
 | 07 | Domain: cleaning session runner         | ☑      |
 | 08 | Application: cleaning service + history | ☑      |
-| 09 | `POST /clean` endpoint                  | ☐      |
+| 09 | `POST /clean` endpoint                  | ☑      |
 | 10 | `GET /history` CSV endpoint             | ☐      |
 | 11 | README, Docker check, spec walkthrough  | ☐      |
 
