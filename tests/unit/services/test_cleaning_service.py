@@ -5,7 +5,6 @@ import pytest
 
 from app.domain.errors import InvalidStartError
 from app.domain.geometry import Direction, Position
-from app.domain.map import Map, Tile
 from app.domain.robots import RobotModel
 from app.domain.session import Action
 from app.services.cleaning_service import CleaningService
@@ -14,7 +13,6 @@ from app.services.reports import SessionState
 from tests.fakes import FakeClock
 from tests.unit.domain.builders import build_map
 
-DIRTY = Tile(walkable=True, dirty=True)
 T0 = datetime(2026, 7, 11, 9, 30, 0, tzinfo=UTC)
 
 
@@ -32,25 +30,22 @@ def make_service(*instants: datetime) -> CleaningService:
 
 
 class TestMapManagement:
-    def test_starts_without_a_map(self) -> None:
-        assert CleaningService().current_map is None
+    def test_loading_a_map_enables_sessions_on_it(self) -> None:
+        service = make_service()
 
-    def test_loading_a_map_makes_it_current(self) -> None:
-        service = CleaningService()
-        floor = Map([[DIRTY]])
+        service.load_map(build_map("o"))
 
-        service.load_map(floor)
-
-        assert service.current_map is floor
+        report = service.run_session(Position(0, 0), RobotModel.BASIC, [])
+        assert report.state is SessionState.COMPLETED
 
     def test_loading_another_map_replaces_the_previous_one(self) -> None:
-        service = CleaningService()
-        service.load_map(Map([[DIRTY]]))
-        replacement = Map([[DIRTY, DIRTY]])
+        service = make_service()
+        service.load_map(build_map("ox"))
 
-        service.load_map(replacement)
+        service.load_map(build_map("oo"))
 
-        assert service.current_map is replacement
+        report = service.run_session(Position(1, 0), RobotModel.BASIC, [])
+        assert report.result.cleaned_tiles == (Position(1, 0),)
 
 
 class TestRunningSessions:

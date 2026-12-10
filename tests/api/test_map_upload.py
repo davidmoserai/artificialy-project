@@ -3,8 +3,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from app.domain.geometry import Position
-from app.services.cleaning_service import CleaningService
+from tests.api.helpers import clean, load_map, upload_map
 
 TXT_EXAMPLE = b"oxoo\nooxo\noooo\n"
 JSON_EXAMPLE = json.dumps(
@@ -23,26 +22,22 @@ JSON_EXAMPLE = json.dumps(
 ).encode()
 
 
-def upload(client: TestClient, filename: str, content: bytes):
-    return client.put("/map", files={"file": (filename, content)})
-
-
 class TestSuccessfulUpload:
     def test_txt_map_returns_its_summary(self, client: TestClient) -> None:
-        response = upload(client, "map.txt", TXT_EXAMPLE)
+        response = upload_map(client, "map.txt", TXT_EXAMPLE)
 
         assert response.status_code == 200
         assert response.json() == {"rows": 3, "cols": 4, "walkable_tiles": 10}
 
     def test_json_map_returns_its_summary(self, client: TestClient) -> None:
-        response = upload(client, "map.json", JSON_EXAMPLE)
+        response = upload_map(client, "map.json", JSON_EXAMPLE)
 
         assert response.status_code == 200
         assert response.json() == {"rows": 2, "cols": 3, "walkable_tiles": 5}
 
     @pytest.mark.parametrize("filename", ["MAP.TXT", "Map.Txt"])
     def test_extension_is_case_insensitive(self, client: TestClient, filename: str) -> None:
-        assert upload(client, filename, TXT_EXAMPLE).status_code == 200
+        assert upload_map(client, filename, TXT_EXAMPLE).status_code == 200
 
     def test_content_type_header_is_irrelevant(self, client: TestClient) -> None:
         response = client.put(
@@ -53,48 +48,43 @@ class TestSuccessfulUpload:
 
 
 class TestReplacement:
-    def test_new_map_replaces_the_previous_one(
-        self, client: TestClient, service: CleaningService
-    ) -> None:
-        upload(client, "first.txt", TXT_EXAMPLE)
+    def test_new_map_replaces_the_previous_one(self, client: TestClient) -> None:
+        load_map(client, "first.txt", "ox")
 
-        response = upload(client, "second.txt", b"oo\n")
+        response = upload_map(client, "second.txt", "oo")
 
         assert response.json() == {"rows": 1, "cols": 2, "walkable_tiles": 2}
-        assert service.current_map is not None
-        assert service.current_map.cols == 2
+        assert clean(client, start={"x": 1, "y": 0}).status_code == 200
 
-    def test_new_map_resets_cleanliness(self, client: TestClient, service: CleaningService) -> None:
-        upload(client, "map.txt", b"o")
-        assert service.current_map is not None
-        service.current_map.clean(Position(0, 0))
+    def test_new_map_resets_cleanliness(self, client: TestClient) -> None:
+        load_map(client, "map.txt", "o")
+        clean(client, robot_model="premium")
 
-        upload(client, "map.txt", b"o")
+        load_map(client, "map.txt", "o")
 
-        assert service.current_map.is_dirty(Position(0, 0))
+        assert clean(client, robot_model="premium").json()["cleaned_tiles"] == [{"x": 0, "y": 0}]
 
+    @pytest.mark.parametrize(("filename", "content"), [("broken.txt", "oX"), ("map.csv", "xx")])
     def test_rejected_upload_keeps_the_previous_map(
-        self, client: TestClient, service: CleaningService
+        self, client: TestClient, filename: str, content: str
     ) -> None:
-        upload(client, "map.txt", TXT_EXAMPLE)
-        previous = service.current_map
+        load_map(client, "map.txt", "oo")
 
-        upload(client, "broken.txt", b"oX")
-        upload(client, "map.csv", b"oo")
+        upload_map(client, filename, content)
 
-        assert service.current_map is previous
+        assert clean(client, start={"x": 1, "y": 0}).status_code == 200
 
 
 class TestRejectedUpload:
     @pytest.mark.parametrize("filename", ["map.csv", "map", "map.txt.bak", "map.yaml"])
     def test_unsupported_extension_returns_415(self, client: TestClient, filename: str) -> None:
-        response = upload(client, filename, TXT_EXAMPLE)
+        response = upload_map(client, filename, TXT_EXAMPLE)
 
         assert response.status_code == 415
         assert response.json()["detail"]
 
     def test_extension_is_checked_before_content(self, client: TestClient) -> None:
-        assert upload(client, "map.csv", b"not a map").status_code == 415
+        assert upload_map(client, "map.csv", b"not a map").status_code == 415
 
     @pytest.mark.parametrize(
         ("filename", "content"),
@@ -110,7 +100,7 @@ class TestRejectedUpload:
     def test_invalid_content_returns_422(
         self, client: TestClient, filename: str, content: bytes
     ) -> None:
-        response = upload(client, filename, content)
+        response = upload_map(client, filename, content)
 
         assert response.status_code == 422
         assert response.json()["detail"]

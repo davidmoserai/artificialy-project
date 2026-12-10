@@ -6,16 +6,14 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.services.cleaning_service import CleaningService
-from tests.api.helpers import T0, clean, load_json_map, load_txt_map
+from tests.api.helpers import T0, clean, history_ids, load_map, use_service
 from tests.fakes import FakeClock
 
 
 class TestCompletedSession:
     def test_returns_the_full_report(self, app: FastAPI, client: TestClient) -> None:
-        app.state.cleaning_service = CleaningService(
-            clock=FakeClock(T0, T0 + timedelta(milliseconds=12))
-        )
-        load_txt_map(client, "oooo\noooo\n")
+        use_service(app, CleaningService(clock=FakeClock(T0, T0 + timedelta(milliseconds=12))))
+        load_map(client, "map.txt", "oooo\noooo\n")
 
         response = clean(
             client,
@@ -44,7 +42,7 @@ class TestCompletedSession:
         }
 
     def test_empty_actions_process_only_the_start_tile(self, client: TestClient) -> None:
-        load_txt_map(client, "oo")
+        load_map(client, "map.txt", "oo")
 
         body = clean(client, start={"x": 1, "y": 0}, actions=[]).json()
 
@@ -55,7 +53,7 @@ class TestCompletedSession:
         assert body["final_position"] == {"x": 1, "y": 0}
 
     def test_real_clock_timestamps_are_rfc3339_utc(self, client: TestClient) -> None:
-        load_txt_map(client, "o")
+        load_map(client, "map.txt", "o")
 
         body = clean(client).json()
 
@@ -76,7 +74,7 @@ class TestPremiumRobot:
     )
 
     def test_assignment_example(self, client: TestClient) -> None:
-        load_json_map(client, self.ONE_ROW_MAP)
+        load_map(client, "map.json", self.ONE_ROW_MAP)
         east_once = [{"direction": "east", "steps": 1}]
 
         first = clean(client, robot_model="premium", actions=east_once).json()
@@ -86,16 +84,16 @@ class TestPremiumRobot:
         assert second["cleaned_tiles"] == []
 
     def test_reloading_the_map_makes_tiles_dirty_again(self, client: TestClient) -> None:
-        load_json_map(client, self.ONE_ROW_MAP)
+        load_map(client, "map.json", self.ONE_ROW_MAP)
         clean(client, robot_model="premium")
 
-        load_json_map(client, self.ONE_ROW_MAP)
+        load_map(client, "map.json", self.ONE_ROW_MAP)
         body = clean(client, robot_model="premium").json()
 
         assert body["cleaned_tiles"] == [{"x": 0, "y": 0}]
 
     def test_basic_robot_repeats_revisited_tiles(self, client: TestClient) -> None:
-        load_txt_map(client, "oo")
+        load_map(client, "map.txt", "oo")
 
         body = clean(
             client,
@@ -107,7 +105,7 @@ class TestPremiumRobot:
 
 class TestCollision:
     def test_obstacle_returns_409_with_an_error_report(self, client: TestClient) -> None:
-        load_txt_map(client, "ooxo")
+        load_map(client, "map.txt", "ooxo")
 
         response = clean(
             client,
@@ -126,7 +124,7 @@ class TestCollision:
         assert body["error"]["position"] == {"x": 2, "y": 0}
 
     def test_error_report_has_the_same_fields_as_a_completed_one(self, client: TestClient) -> None:
-        load_txt_map(client, "ox")
+        load_map(client, "map.txt", "ox")
 
         completed = clean(client).json()
         failed = clean(client, actions=[{"direction": "east", "steps": 1}]).json()
@@ -134,7 +132,7 @@ class TestCollision:
         assert failed.keys() == completed.keys()
 
     def test_leaving_the_map_reports_the_outside_coordinate(self, client: TestClient) -> None:
-        load_txt_map(client, "oo")
+        load_map(client, "map.txt", "oo")
 
         response = clean(client, actions=[{"direction": "north", "steps": 1}])
 
@@ -143,7 +141,7 @@ class TestCollision:
         assert response.json()["error"]["message"]
 
     def test_cleaning_before_a_collision_persists(self, client: TestClient) -> None:
-        load_txt_map(client, "oox")
+        load_map(client, "map.txt", "oox")
         clean(client, robot_model="premium", actions=[{"direction": "east", "steps": 5}])
 
         body = clean(client, robot_model="premium", actions=[{"direction": "east", "steps": 1}])
@@ -162,7 +160,7 @@ class TestNoMap:
 class TestInvalidRequest:
     @pytest.mark.parametrize("missing", ["start", "robot_model", "actions"])
     def test_required_fields(self, client: TestClient, missing: str) -> None:
-        load_txt_map(client, "oo")
+        load_map(client, "map.txt", "oo")
         body = {"start": {"x": 0, "y": 0}, "robot_model": "basic", "actions": []}
         del body[missing]
 
@@ -194,13 +192,13 @@ class TestInvalidRequest:
     def test_malformed_body_returns_422(
         self, client: TestClient, overrides: dict[str, Any]
     ) -> None:
-        load_txt_map(client, "oo")
+        load_map(client, "map.txt", "oo")
         body = {"start": {"x": 0, "y": 0}, "robot_model": "basic", "actions": [], **overrides}
 
         assert client.post("/clean", json=body).status_code == 422
 
     def test_body_that_is_not_json_returns_422(self, client: TestClient) -> None:
-        load_txt_map(client, "oo")
+        load_map(client, "map.txt", "oo")
 
         response = client.post(
             "/clean", content=b"not json", headers={"Content-Type": "application/json"}
@@ -222,11 +220,11 @@ class TestInvalidRequest:
         ],
     )
     def test_start_outside_the_map_or_on_a_wall_returns_422(
-        self, client: TestClient, service: CleaningService, start: dict[str, int]
+        self, client: TestClient, start: dict[str, int]
     ) -> None:
-        load_txt_map(client, "ox")
+        load_map(client, "map.txt", "ox")
 
         response = clean(client, start=start)
 
         assert response.status_code == 422
-        assert service.history() == []
+        assert history_ids(client) == []

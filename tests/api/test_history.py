@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.services.cleaning_service import CleaningService
-from tests.api.helpers import T0, clean, load_txt_map
+from tests.api.helpers import T0, clean, load_map, use_service
 from tests.fakes import FakeClock
 
 HEADER = [
@@ -38,7 +38,7 @@ def test_empty_history_returns_only_the_header(client: TestClient) -> None:
 
 
 def test_rows_match_the_json_reports(client: TestClient) -> None:
-    load_txt_map(client, "oox")
+    load_map(client, "map.txt", "oox")
     completed = clean(client, actions=[{"direction": "east", "steps": 1}]).json()
     failed = clean(client, robot_model="premium", actions=[{"direction": "east", "steps": 9}])
     failed = failed.json()
@@ -61,8 +61,8 @@ def test_rows_match_the_json_reports(client: TestClient) -> None:
 
 
 def test_creation_order_is_kept_with_identical_timestamps(app: FastAPI, client: TestClient) -> None:
-    app.state.cleaning_service = CleaningService(clock=FakeClock(*([T0] * 10)))
-    load_txt_map(client, "o")
+    use_service(app, CleaningService(clock=FakeClock(*([T0] * 10))))
+    load_map(client, "map.txt", "o")
     ids = [clean(client).json()["id"] for _ in range(5)]
 
     rows = history_rows(client)
@@ -72,17 +72,17 @@ def test_creation_order_is_kept_with_identical_timestamps(app: FastAPI, client: 
 
 
 def test_history_survives_loading_a_new_map(client: TestClient) -> None:
-    load_txt_map(client, "o")
+    load_map(client, "map.txt", "o")
     report_id = clean(client).json()["id"]
 
-    load_txt_map(client, "oo")
+    load_map(client, "map.txt", "oo")
 
     assert [row[0] for row in history_rows(client)[1:]] == [report_id]
 
 
 def test_rejected_requests_are_not_recorded(client: TestClient) -> None:
     clean(client)
-    load_txt_map(client, "ox")
+    load_map(client, "map.txt", "ox")
     clean(client, start={"x": 1, "y": 0})
     clean(client, robot_model="deluxe")
 
