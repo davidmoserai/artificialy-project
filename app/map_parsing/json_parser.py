@@ -4,8 +4,9 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field, StrictBool, StrictInt, ValidationError
 
-from app.domain.errors import InvalidMapError
+from app.domain.geometry import Position
 from app.domain.map import Map, Tile
+from app.map_parsing._map_builder import build_map
 from app.map_parsing.errors import MapParseError
 
 PositiveInt = Annotated[StrictInt, Field(gt=0)]
@@ -32,10 +33,7 @@ class _MapDocument(BaseModel):
 def parse_json_map(content: bytes) -> Map:
     document = _validate_structure(content)
     tiles = _arrange_tiles(document)
-    try:
-        return Map(tiles)
-    except InvalidMapError as error:
-        raise MapParseError(str(error)) from error
+    return build_map(tiles)
 
 
 def _validate_structure(content: bytes) -> _MapDocument:
@@ -59,13 +57,14 @@ def _arrange_tiles(document: _MapDocument) -> list[list[Tile]]:
             f"got {len(document.tiles)}; coordinates are missing or duplicated."
         )
 
-    placed: dict[tuple[int, int], Tile] = {}
+    placed: dict[Position, Tile] = {}
     for tile in document.tiles:
+        position = Position(tile.x, tile.y)
         if not (0 <= tile.x < cols and 0 <= tile.y < rows):
             raise MapParseError(f"Tile ({tile.x}, {tile.y}) lies outside the {rows}x{cols} map.")
-        if (tile.x, tile.y) in placed:
+        if position in placed:
             raise MapParseError(f"Tile ({tile.x}, {tile.y}) appears more than once.")
-        placed[(tile.x, tile.y)] = tile.to_tile()
+        placed[position] = tile.to_tile()
 
     # The count matches and nothing is duplicated, so every coordinate is present.
-    return [[placed[(x, y)] for x in range(cols)] for y in range(rows)]
+    return [[placed[Position(x, y)] for x in range(cols)] for y in range(rows)]

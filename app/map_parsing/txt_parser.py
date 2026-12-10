@@ -2,8 +2,8 @@
 
 import re
 
-from app.domain.errors import InvalidMapError
 from app.domain.map import Map, Tile
+from app.map_parsing._map_builder import build_map
 from app.map_parsing.errors import MapParseError
 
 _TILES = {
@@ -16,10 +16,7 @@ _LINE_ENDING = re.compile(r"\r?\n")
 def parse_txt_map(content: bytes) -> Map:
     lines = _split_rows(_decode(content))
     tiles = [_parse_row(line, line_number) for line_number, line in enumerate(lines, start=1)]
-    try:
-        return Map(tiles)
-    except InvalidMapError as error:
-        raise MapParseError(str(error)) from error
+    return build_map(tiles)
 
 
 def _decode(content: bytes) -> str:
